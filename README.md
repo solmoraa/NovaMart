@@ -66,3 +66,13 @@ La verificación de identidad y el cambio de dirección siguen usando los webhoo
 El frontend registra `mostrar_productos`, `mostrar_detalle_producto`, `mostrar_resumen_pedido`, `mostrar_info_ayuda` y `mostrar_carrito` con `useConversationClientTool`. Las tarjetas de pedido excluyen direcciones y datos de cuenta. En el agente, las cuatro primeras client tools quedan adjuntas al prompt y `mostrar_carrito` está limitada al nodo Productos del workflow; los webhooks existentes de consulta, verificación y actualización de dirección se conservan en sus flujos originales.
 
 El SDK necesita una página servida en `localhost` o HTTPS y permiso de micrófono. Cambiá el agente con `VITE_ELEVENLABS_AGENT_ID` si vas a usar otro entorno.
+
+## Despliegue en Oracle Cloud Infrastructure
+
+El despliegue objetivo es una instancia OCI Compute con Docker Compose y Caddy para HTTPS. Configurá el dominio y las reglas de red indicadas en [oracle/README.md](oracle/README.md), y levantá los servicios con:
+
+```bash
+docker compose -f compose.yaml -f compose.oracle.yaml up -d --build
+```
+
+El sitio queda en `https://<NOVAMART_DOMAIN>` y el endpoint MCP en `https://<NOVAMART_DOMAIN>/mcp`. El proxy enruta las llamadas del navegador a la API y las llamadas de ElevenLabs al MCP.

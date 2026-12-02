@@ -6,7 +6,7 @@
 # Si cambia el dominio: docker compose up -d --force-recreate mcp
 services:
   backend:
-    image: dr-sport-backend:local
+    image: novamart-backend:local
     build:
       context: ./backend
     ports:
@@ -25,14 +25,15 @@ services:
       start_period: 10s
 
   mcp:
-    image: dr-sport-backend:local
+    image: novamart-backend:local
     build:
       context: ./backend
     depends_on:
       backend:
         condition: service_healthy
     environment:
-      RYNX_API_URL: http://backend:8000
+      NOVAMART_API_URL: http://backend:8000
+      NOVAMART_ORDER_LOOKUP_URL: ${NOVAMART_ORDER_LOOKUP_URL:-https://latam-es-partner-training.vercel.app/api/lookup_order}
       MCP_ALLOWED_HOST: ${MCP_ALLOWED_HOST:-}
     ports:
       - "127.0.0.1:8001:8001"
@@ -60,6 +61,8 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        VITE_API_URL: /api/v1
     depends_on:
       backend:
         condition: service_healthy
