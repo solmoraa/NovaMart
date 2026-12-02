@@ -1,0 +1,67 @@
+# Desde esta carpeta: docker compose up --build
+# Frontend: http://localhost:5173 | API: http://localhost:8000/docs
+# Detener: docker compose down (los carritos se guardan solo en memoria).
+# Para ElevenLabs: ngrok http 8001, configurar MCP_ALLOWED_HOST en .env
+# con el dominio sin https:// ni /mcp y usar https://<dominio>/mcp.
+# Si cambia el dominio: docker compose up -d --force-recreate mcp
+services:
+  backend:
+    image: dr-sport-backend:local
+    build:
+      context: ./backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  mcp:
+    image: dr-sport-backend:local
+    build:
+      context: ./backend
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      RYNX_API_URL: http://backend:8000
+      MCP_ALLOWED_HOST: ${MCP_ALLOWED_HOST:-}
+    ports:
+      - "127.0.0.1:8001:8001"
+    # Importar el servidor evita ejecutar su arranque local en 127.0.0.1.
+    # Mantiene la misma proteccion de hosts y origenes del servidor original.
+    command:
+      - python
+      - -c
+      - |
+        import mcp_server as server
+        allowed_hosts = ["127.0.0.1:*", "localhost:*"]
+        if server.MCP_ALLOWED_HOST:
+            allowed_hosts.append(server.MCP_ALLOWED_HOST)
+        server.mcp.run(
+            transport="streamable-http",
+            host="0.0.0.0",
+            port=8001,
+            transport_security=server.TransportSecuritySettings(
+                enable_dns_rebinding_protection=True,
+                allowed_hosts=allowed_hosts,
+                allowed_origins=[],
+            ),
+        )
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:80"

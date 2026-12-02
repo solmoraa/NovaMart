@@ -1,0 +1,17 @@
+.product-photo {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  background: #fff;
+  transition: opacity 180ms ease-out;
+}
+
+.product-photo--loading { opacity: 0; }
+.product-photo--loaded { opacity: 1; }
+.product-placeholder { display: grid; place-items: center; color: #183c35; background: radial-gradient(circle at 70% 25%, #d9edcf, transparent 42%), linear-gradient(145deg, #eff4e9, #dfe9db); }
+.product-placeholder span { font-size: clamp(48px, 6vw, 82px); filter: drop-shadow(0 10px 12px rgba(20, 50, 40, .12)); }
+
+.assistant-product-card video.product-photo,
+video.assistant-detail-image {
+  background: #eef1ec;
+}

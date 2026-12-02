@@ -1,0 +1,9 @@
+.site-header { position: relative; z-index: 2; display: flex; align-items: center; gap: 42px; min-height: 82px; padding: 0 32px; border-bottom: 1px solid #dfe5dc; background: #fbfbf8; box-shadow: 0 6px 18px rgba(21, 35, 31, 0.04); }
+.site-header nav { display: flex; gap: 25px; font-size: 14px; font-weight: 600; }
+.site-header nav a:hover { opacity: 0.62; }
+.header-status { margin-left: auto; color: #61716b; font-size: 12px; font-weight: 600; }
+.header-status span { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: #91bd25; }
+.site-footer { padding: 20px 32px 37px; color: #61716b; font-size: 12px; }
+.header-cart { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border: 1px solid #d6ded3; border-radius: 999px; color: #20372f; background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.header-cart span { display: grid; min-width: 20px; height: 20px; place-items: center; border-radius: 50%; color: #fff; background: #38534a; font-size: 10px; }
+@media (max-width: 720px) { .site-header { min-height: 69px; padding: 0 20px; }.site-header nav, .header-status { display: none; }.site-footer { padding: 18px 23px 28px; } }
