@@ -41,9 +41,11 @@ export default function AssistantPanel({ conversationMessages, errorMessage, onC
         <div className="assistant-panel-mobile-transcript">
           <ConversationTranscript messages={conversationMessages} compact />
         </div>
-        <button className="assistant-chat-toggle" type="button" aria-expanded={mobileChatOpen} onClick={() => setMobileChatOpen(!mobileChatOpen)}>{mobileChatOpen ? "Ocultar chat" : "Chat y escribir"}</button>
-        <button className="assistant-audio-toggle" type="button" onClick={() => setMuted(!isMuted)} disabled={status !== "connected"} aria-pressed={isMuted}>{isMuted ? "Activar micrófono" : "Silenciar micrófono"}</button>
-        <button className="close-panel" type="button" onClick={onClose} aria-label="Finalizar conversación y volver a la tienda">Terminar llamada</button>
+        <div className="assistant-panel-actions">
+          <button className="assistant-chat-toggle" type="button" aria-expanded={mobileChatOpen} onClick={() => setMobileChatOpen(!mobileChatOpen)}>{mobileChatOpen ? "Ocultar chat" : "Chat y escribir"}</button>
+          <button className="assistant-audio-toggle" type="button" onClick={() => setMuted(!isMuted)} disabled={status !== "connected"} aria-pressed={isMuted}>{isMuted ? "Activar micrófono" : "Silenciar micrófono"}</button>
+          <button className="close-panel" type="button" onClick={onClose} aria-label="Finalizar conversación y volver a la tienda">Terminar llamada</button>
+        </div>
       </header>
       <div className="assistant-panel-content">
         <PanelView onCheckoutReady={onCheckoutReady} hasAgentStarted={conversationMessages.some((message) => message.role === "assistant")} />
