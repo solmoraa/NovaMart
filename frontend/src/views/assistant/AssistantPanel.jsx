@@ -16,7 +16,7 @@ const overlayStyle = {
   position: "fixed",
   zIndex: 2147483647,
   inset: 0,
-  width: "100vw",
+  width: "100%",
   height: "100dvh",
   minHeight: 0,
   background: "#f3f8ff",
