@@ -1,6 +1,6 @@
 import { executeCartRemoval } from "../../services/cartRemoval.js";
 import { openProductDetail } from "../../services/productDetailTool.js";
-import { nextReturnField, sanitizeReturnFields } from "../../services/returnDraft.js";
+import { missingReturnFields, nextReturnField, sanitizeReturnFields } from "../../services/returnDraft.js";
 import { normalizeSearch as normalize, resolveCatalogProducts } from "../../services/productSearch.js";
 import { useConversationClientTool } from "@elevenlabs/react";
 import { useAssistantExperience } from "../context/AssistantExperienceContext";
@@ -92,7 +92,15 @@ export default function AssistantClientTools({ onAssistantVisibilityChange, onCh
       await waitForRender();
       return JSON.stringify({ ok: true, status: "submitted", request_id: submission.id, demo_only: true, message: "Solicitud registrada. Informá el número de solicitud y ofrecé ayuda con otra cosa. No repitas el envío." });
     } catch (error) {
-      return JSON.stringify({ ok: false, error: error.message, instruction: "Completá los datos faltantes del formulario y pedí confirmación antes de enviar." });
+      const missingFields = missingReturnFields(returnDraft);
+      return JSON.stringify({
+        ok: false,
+        error: error.message,
+        missing_fields: missingFields,
+        instruction: missingFields.length
+          ? "missing_fields enumera todos los datos requeridos que faltan. Pedí solamente el primero, actualizá el formulario y esperá el sí del cliente antes de volver a enviar."
+          : "No confirmes el envío. Explicá el error y pedí que lo intenten de nuevo más tarde.",
+      });
     }
   });
 

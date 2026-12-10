@@ -15,3 +15,9 @@ export function sanitizeReturnFields(fields = {}) {
 export function nextReturnField(draft) {
   return Object.keys(returnFields).find((key) => !draft[key]?.trim()) ?? null;
 }
+
+export function missingReturnFields(draft) {
+  return Object.entries(returnFields)
+    .filter(([key]) => !draft?.[key]?.trim())
+    .map(([field, label]) => ({ field, label }));
+}
