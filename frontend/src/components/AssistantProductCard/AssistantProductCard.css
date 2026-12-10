@@ -4,7 +4,7 @@
   gap: 11px;
   align-items: center;
   padding: 10px;
-  border: 1px solid #e0e7dd;
+  border: 1px solid #dce7f1;
   border-radius: 11px;
   background: #fff;
 }
@@ -21,7 +21,7 @@
 .assistant-product-card p,
 .product-category {
   margin: 0;
-  color: #63766d;
+  color: #617686;
   font-size: 10px;
 }
 
@@ -37,10 +37,10 @@
 
 .assistant-product-card button {
   padding: 7px 8px;
-  border: 1px solid #bfcebb;
+  border: 1px solid #b9d5ef;
   border-radius: 7px;
-  color: #38534a;
-  background: #f8fbf6;
+  color: #0752ce;
+  background: #f3f8ff;
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -57,10 +57,10 @@
   gap: 0;
   overflow: hidden;
   padding: 0;
-  border: 1px solid #e6e9e5;
+  border: 1px solid #dce7f1;
   border-radius: 20px;
   background: #fff;
-  box-shadow: 0 12px 36px rgba(25, 32, 28, 0.05);
+  box-shadow: 0 12px 36px rgba(7, 82, 206, 0.05);
   animation: card-enter 480ms cubic-bezier(.22, .72, .22, 1) both;
 }
 
@@ -69,7 +69,8 @@
   width: 100%;
   height: clamp(210px, 28vw, 350px);
   border-radius: 0;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 18px;
 }
 
 .assistant-panel--overlay .assistant-product-card > div {
@@ -77,7 +78,7 @@
 }
 
 .assistant-panel--overlay .assistant-product-card p {
-  color: #777f7a;
+  color: #617686;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.2px;
@@ -86,27 +87,29 @@
 
 .assistant-panel--overlay .assistant-product-card h3 {
   margin: 9px 0 5px;
-  color: #171c19;
+  color: #092b40;
   font-size: 20px;
 }
 
 .assistant-panel--overlay .assistant-product-card strong {
+  color: #0752ce;
   font-size: 15px;
 }
 
 .assistant-panel--overlay .assistant-product-card button {
+  min-height: 44px;
   grid-column: auto;
   margin: 12px 20px 20px;
   padding: 12px;
-  border-color: #b9cf9f;
+  border-color: #03cdb9;
   border-radius: 999px;
-  color: #20372f;
-  background: #eef4e8;
+  color: #063348;
+  background: #d8fbf4;
 }
 
 .assistant-panel--overlay .assistant-product-card button:hover {
-  border-color: #9fbe49;
-  background: #c9ef5d;
+  border-color: #03cdb9;
+  background: #36f0ce;
 }
 
 .assistant-panel--overlay .assistant-product-card:nth-child(2) { animation-delay: 65ms; }

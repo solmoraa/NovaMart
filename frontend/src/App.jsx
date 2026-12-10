@@ -7,8 +7,8 @@ import AssistantPanel from "./views/assistant/AssistantPanel";
 import CheckoutView from "./views/checkout/CheckoutView";
 import HomePage from "./views/home/HomePage";
 
-function Storefront({ assistantOpen, conversationError, conversationMessages, onAssistantVisibilityChange, onConversationError }) {
-  const { endSession } = useConversationControls();
+function Storefront({ assistantOpen, conversationError, conversationMessages, onAssistantVisibilityChange, onConversationError, onNewConversation, onTypedMessage }) {
+  const { endSession, sendUserMessage } = useConversationControls();
   const { status } = useConversationStatus();
   const experience = useAssistantExperience();
   const [storeCheckout, setStoreCheckout] = useState(null);
@@ -20,7 +20,8 @@ function Storefront({ assistantOpen, conversationError, conversationMessages, on
       if (status === "connected" || status === "connecting") await endSession();
     } finally {
       onAssistantVisibilityChange(false);
-      experience.showWelcome();
+      experience.resetSession();
+      onNewConversation();
     }
   };
 
@@ -29,10 +30,15 @@ function Storefront({ assistantOpen, conversationError, conversationMessages, on
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
+  const handleSendText = (text) => {
+    sendUserMessage(text);
+    onTypedMessage(text);
+  };
+
   if (storeCheckout) {
     return (
       <>
-        <AssistantClientTools onAssistantVisibilityChange={onAssistantVisibilityChange} />
+        <AssistantClientTools latestUserMessage={conversationMessages.findLast((message) => message.role === "user")?.content ?? ""} onAssistantVisibilityChange={onAssistantVisibilityChange} onCheckoutReady={handleCheckoutReady} />
         <CheckoutView checkout={storeCheckout} standalone onBack={() => { setStoreCheckout(null); experience.showWelcome(); }} />
       </>
     );
@@ -40,10 +46,15 @@ function Storefront({ assistantOpen, conversationError, conversationMessages, on
 
   return (
     <>
-      <AssistantClientTools onAssistantVisibilityChange={onAssistantVisibilityChange} />
+      <AssistantClientTools latestUserMessage={conversationMessages.findLast((message) => message.role === "user")?.content ?? ""} onAssistantVisibilityChange={onAssistantVisibilityChange} onCheckoutReady={handleCheckoutReady} />
       <HomePage
+        onCheckoutReady={handleCheckoutReady}
         onAssistantVisibilityChange={onAssistantVisibilityChange}
         onConversationError={onConversationError}
+        onNewConversation={() => {
+          experience.resetSession();
+          onNewConversation();
+        }}
       />
 
       {shouldShowAssistant && (
@@ -52,6 +63,7 @@ function Storefront({ assistantOpen, conversationError, conversationMessages, on
           errorMessage={conversationError}
           onCheckoutReady={handleCheckoutReady}
           onClose={handleExitAssistant}
+          onSendText={handleSendText}
           variant="overlay"
         />
       )}
@@ -70,12 +82,23 @@ export default function App() {
     setConversationMessages([]);
   }, []);
 
+  const handleTypedMessage = useCallback((content) => {
+    messageSequenceRef.current += 1;
+    setConversationMessages((current) => [...current, {
+      id: `user-${messageSequenceRef.current}`, role: "user", content, typedPending: true,
+    }]);
+  }, []);
+
   const handleMessage = useCallback((message) => {
     const content = message?.message?.trim();
     if (!content) return;
     const role = message.source === "user" ? "user" : "assistant";
 
     setConversationMessages((current) => {
+      if (role === "user") {
+        const pendingIndex = current.findIndex((item) => item.typedPending && (item.content === content || content.startsWith(item.content)));
+        if (pendingIndex !== -1) return current.map((item, index) => index === pendingIndex ? { ...item, content, typedPending: false } : item);
+      }
       const lastMessage = current.at(-1);
       const isTranscriptUpdate = lastMessage
         && lastMessage.role === role
@@ -97,9 +120,10 @@ export default function App() {
       // depender sólo del callback del botón en navegadores móviles.
       onStatusChange={({ status }) => {
         setAssistantOpen(status === "connecting" || status === "connected");
+        if (status === "connected") setConversationError("");
       }}
       onMessage={handleMessage}
-      onConnect={resetConversationMessages}
+      onConnect={() => setConversationError("")}
       // Algunos errores ocurren durante la sesión, no necesariamente dentro del click del botón.
       onError={(error) => {
         console.error("Error de conversación:", error);
@@ -114,6 +138,8 @@ export default function App() {
             conversationMessages={conversationMessages}
             onAssistantVisibilityChange={setAssistantOpen}
             onConversationError={setConversationError}
+            onNewConversation={resetConversationMessages}
+            onTypedMessage={handleTypedMessage}
           />
         </AssistantExperienceProvider>
       </CartProvider>

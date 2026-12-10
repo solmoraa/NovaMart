@@ -3,14 +3,14 @@
 ## Envíos
 
 - Área metropolitana de la capital: 2–3 días hábiles; ciudades principales: 3–5; zonas rurales o alejadas: 5–8.
-- El envío es gratis desde USD 100. Por debajo de ese monto cuesta USD 8.
+- El envío es gratis desde ARS 160000. Por debajo de ese monto cuesta ARS 12800.
 - Los pedidos se despachan de lunes a viernes. Los pedidos del fin de semana se despachan el lunes.
 - La dirección solo puede cambiarse mientras el pedido está pendiente o en proceso, antes del despacho.
 
 ## Pagos
 
 - Se aceptan tarjetas de crédito, tarjetas de débito y transferencia bancaria.
-- Crédito: hasta seis cuotas sin interés en compras desde USD 150.
+- Crédito: hasta seis cuotas sin interés en compras desde ARS 240000.
 - La asistente nunca solicita ni toma datos de tarjeta por teléfono.
 
 ## Atención

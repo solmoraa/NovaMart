@@ -4,8 +4,10 @@ import "./products.css";
 export default function ProductDetails({ product, selectedColor, selectedSize, onAddToCart, onBack, onVariantChange }) {
   if (!product) return null;
 
-  const stockLabel = product.stock === 1 ? "1 unidad de demostración" : `${product.stock} unidades de demostración`;
+  const stockLabel = product.stock == null ? "Disponibilidad a confirmar al conectar con la tienda" : product.stock === 1 ? "1 unidad de demostración" : `${product.stock} unidades de demostración`;
   const activeColor = product.colorOptions?.find((option) => option.name === selectedColor) ?? product.colorOptions?.[0];
+
+  const activeSize = selectedSize ?? (product.sizes?.length === 1 ? product.sizes[0] : null);
 
   return (
     <section className="assistant-view" aria-live="polite">
@@ -50,8 +52,7 @@ export default function ProductDetails({ product, selectedColor, selectedSize, o
           )}
           <p className="assistant-view-description">{product.description}</p>
           <p className="product-stock">{stockLabel}</p>
-          <button className="assistant-primary-action" type="button" disabled={!activeColor?.name || !selectedSize} onClick={() => onAddToCart(product, { color: activeColor.name, size: selectedSize })}>Agregar al carrito de demostración</button>
-          <p className="support-privacy-note">El carrito es de demostración y no procesa pagos.</p>
+          <button className="assistant-primary-action" type="button" disabled={!activeColor?.name || !activeSize || product.stock === 0} onClick={() => onAddToCart(product, { color: activeColor.name, size: activeSize })}>Agregar al carrito</button>
           <button className="assistant-text-button" type="button" onClick={onBack}>Volver al catálogo</button>
         </div>
       </div>
