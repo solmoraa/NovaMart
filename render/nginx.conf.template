@@ -25,6 +25,10 @@ server {
         proxy_read_timeout 3600s;
     }
 
+    location = /index.html {
+        add_header Cache-Control "no-store, max-age=0" always;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }
