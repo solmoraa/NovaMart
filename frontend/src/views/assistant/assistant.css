@@ -196,6 +196,11 @@ body:has(.assistant-panel--overlay) { overflow: hidden; }
   word-break: break-word;
 }
 
+/* The card is also an assistant-view; keep its inner spacing on desktop. */
+.assistant-panel--overlay .assistant-view.support-result {
+  padding: clamp(20px, 2.5vw, 36px);
+}
+
 @media (max-width: 980px) {
   .assistant-panel--overlay .assistant-panel-header { width: 100%; min-width: 0; }
   .assistant-panel-actions {
