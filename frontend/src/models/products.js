@@ -1,6 +1,10 @@
+import { formatPrice } from "../utils/currency.js";
+
+import { getProductImage } from "./productAssets.js";
+
 const item = (id, name, category, priceValue, description, icon, colors = ["Estándar"]) => ({
-  id, name, category, priceValue, price: new Intl.NumberFormat("es-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(priceValue),
-  imageUrl: "", colors, variants: ["Único"], description, stock: 25, icon,
+  id, name, category, currency: "ARS", priceValue: priceValue * 1600, price: formatPrice(priceValue * 1600),
+  imageUrl: getProductImage(id), colors, variants: ["Único"], description, stock: 25, icon,
 });
 
 export const featuredProducts = [

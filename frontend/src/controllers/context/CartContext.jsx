@@ -1,28 +1,29 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { getOrCreateCartSession } from "../../services/cartSession.js";
 import { addCartItem, getCart, removeCartItem, updateCartItem } from "../../services/cartService";
 import { formatPrice } from "../../utils/currency";
+import { getProductImage } from "../../models/productAssets";
 
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
-  const [cart, setCart] = useState({ items: [], recommendation: null, sessionId: null });
+  const [sessionId] = useState(() => getOrCreateCartSession());
+  const [cart, setCart] = useState(() => ({ items: [], recommendation: null, sessionId }));
+  const mutationVersion = useRef(0);
 
   const syncCart = useCallback(async (sessionId) => {
+    const version = mutationVersion.current;
     const serverCart = await getCart(sessionId);
-    setCart({ items: serverCart.items, recommendation: serverCart.recommendation, sessionId: serverCart.session_id });
+    if (version === mutationVersion.current) setCart({ items: serverCart.items, recommendation: serverCart.recommendation, sessionId: serverCart.session_id });
     return serverCart;
   }, []);
 
   useEffect(() => {
-    let sessionId = window.sessionStorage.getItem("novamart_session_id");
-    if (!sessionId) {
-      sessionId = `novamart-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
-      window.sessionStorage.setItem("novamart_session_id", sessionId);
-    }
     syncCart(sessionId).catch((error) => console.warn("El carrito estará disponible cuando responda la API.", error));
-  }, [syncCart]);
+  }, [sessionId, syncCart]);
 
   const applyServerCart = useCallback((serverCart) => {
+    mutationVersion.current += 1;
     setCart({ items: serverCart.items, recommendation: serverCart.recommendation, sessionId: serverCart.session_id });
     return serverCart;
   }, []);
@@ -55,7 +56,7 @@ export function CartProvider({ children }) {
     product: {
       id: item.product_id,
       name: item.name,
-      imageUrl: item.image_url,
+      imageUrl: getProductImage(item.product_id) || item.image_url,
       priceValue: item.unit_price,
       price: formatPrice(item.unit_price),
       selectedColor: item.selected_color,
@@ -65,7 +66,7 @@ export function CartProvider({ children }) {
 
   const recommendation = useMemo(() => cart.recommendation && ({
     ...cart.recommendation,
-    imageUrl: cart.recommendation.image_url,
+    imageUrl: getProductImage(cart.recommendation.id) || cart.recommendation.image_url,
     priceValue: cart.recommendation.price,
     price: formatPrice(cart.recommendation.price),
   }), [cart.recommendation]);

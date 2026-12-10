@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import "./ProductMedia.css";
+import { getProductImage } from "../../models/productAssets";
 
-export default function ProductMedia({ product, className, decorative = false, imageUrl = product.imageUrl, videoUrl = product.videoUrl, priority = false }) {
+export default function ProductMedia({ product, className, decorative = false, imageUrl = getProductImage(product.id) || product.imageUrl, videoUrl = product.videoUrl, priority = false }) {
+  imageUrl = imageUrl || getProductImage(product.id);
   const [isReady, setIsReady] = useState(false);
   const videoRef = useRef(null);
+  const imageRef = useRef(null);
 
   useEffect(() => {
-    setIsReady(false);
+    // A cached image may finish loading before this effect runs.
+    setIsReady(!videoUrl && Boolean(imageRef.current?.complete));
   }, [imageUrl, videoUrl]);
 
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function ProductMedia({ product, className, decorative = false, i
 
   return (
     <img
+      ref={imageRef}
       className={mediaClassName}
       src={imageUrl}
       alt={decorative ? "" : product.name}

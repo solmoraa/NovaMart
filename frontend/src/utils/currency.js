@@ -1,7 +1,7 @@
 export function formatPrice(value) {
-  return new Intl.NumberFormat("es-US", {
+  return new Intl.NumberFormat("es-AR", {
     style: "currency",
-    currency: "USD",
+    currency: "ARS",
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(value);

@@ -11,8 +11,8 @@ class Product(BaseModel):
     id: ProductId
     name: str
     category: str
-    price: float = Field(ge=0, description="Precio expresado en dólares estadounidenses.")
-    currency: str = "USD"
+    price: float = Field(ge=0, description="Precio expresado en pesos argentinos.")
+    currency: str = "ARS"
     stock: int = Field(ge=0)
     stock_is_demo: bool = True
     image_url: str
@@ -37,7 +37,7 @@ class ProductSummary(BaseModel):
     name: str
     category: str
     price: float = Field(ge=0)
-    currency: str = "USD"
+    currency: str = "ARS"
     stock: int = Field(ge=0)
     stock_is_demo: bool = True
     image_url: str
@@ -86,12 +86,18 @@ class CartItem(BaseModel):
     selected_size: str
 
 
+class CartRecommendation(ProductSummary):
+    reason: str
+    source_product_id: ProductId
+    source_product_name: str
+
+
 class Cart(BaseModel):
     session_id: SessionId
     items: list[CartItem]
     total: float = Field(ge=0)
-    currency: str = "USD"
-    recommendation: ProductSummary | None = None
+    currency: str = "ARS"
+    recommendation: CartRecommendation | None = None
 
 
 class CheckoutSession(BaseModel):
@@ -99,6 +105,6 @@ class CheckoutSession(BaseModel):
     session_id: SessionId
     items: list[CartItem]
     total: float = Field(ge=0)
-    currency: str = "USD"
+    currency: str = "ARS"
     checkout_url: str
     is_demo: bool = True

@@ -1,13 +1,12 @@
 import unicodedata
 
-from ..models import AddCartItemRequest, Cart, CartItem, UpdateCartItemRequest
+from ..models import AddCartItemRequest, Cart, CartItem, CartRecommendation, UpdateCartItemRequest
 from ..repositories.cart_repository import CartRepository, cart_repository
 from ..repositories.product_repository import ProductRepository, product_repository
+from .recommendations import RELATED_PRODUCTS
 
 
 class CartService:
-    FALLBACK_SOCKS_ID = "medias-outdoor-tres-cuartos"
-
     def __init__(
         self,
         cart_repository: CartRepository = cart_repository,
@@ -40,16 +39,22 @@ class CartService:
             ))
 
         recommendation = None
-        if last_added:
-            source_product = self._product_repository.get_by_id(last_added[0])
-            if source_product and source_product.recommended_product_id:
-                related, related_option = self._recommendation_for(source_product, last_added[1])
-                if related and related_option:
-                    recommendation = self._product_repository.summary(
-                        related,
-                        image_url=related_option.image_url,
-                        suggested_color=related_option.name,
+        source_key = last_added if last_added in quantities else next(reversed(quantities), None)
+        if source_key:
+            source_product = self._product_repository.get_by_id(source_key[0])
+            in_cart = {key[0] for key in quantities}
+            for related_id, reason in RELATED_PRODUCTS.get(source_key[0], []):
+                related = self._product_repository.get_by_id(related_id)
+                if related and related.stock > 0 and related.id not in in_cart:
+                    option = related.color_options[0]
+                    summary = self._product_repository.summary(
+                        related, image_url=option.image_url, suggested_color=option.name,
                     )
+                    recommendation = CartRecommendation(
+                        **summary.model_dump(), reason=reason,
+                        source_product_id=source_product.id, source_product_name=source_product.name,
+                    )
+                    break
 
         return Cart(
             session_id=session_id,
@@ -135,77 +140,6 @@ class CartService:
         if match is None:
             raise ValueError(f"{label.capitalize()} no disponible. Opciones: {', '.join(choices)}.")
         return match
-
-    def _recommendation_for(self, source_product, source_color: str):
-        """Prioriza el accesorio correspondiente y usa medias neutras si no combina."""
-        related = self._product_repository.get_by_id(source_product.recommended_product_id)
-        if related is None:
-            return None, None
-
-        related_option, score = self._best_matching_option(related, source_color)
-        if score > 0:
-            return related, related_option
-
-        fallback = self._product_repository.get_by_id(self.FALLBACK_SOCKS_ID)
-        if fallback is None:
-            return related, related_option
-
-        neutral_color = self._neutral_fallback_color(source_color)
-        fallback_option = next(
-            (option for option in fallback.color_options if self._normalize(option.name) == neutral_color),
-            fallback.color_options[0],
-        )
-        return fallback, fallback_option
-
-    @classmethod
-    def _matching_option(cls, product, source_color: str):
-        option, _ = cls._best_matching_option(product, source_color)
-        return option
-
-    @classmethod
-    def _best_matching_option(cls, product, source_color: str):
-        aliases = {
-            "celeste": {"azul", "turquesa", "blanco"},
-            "menta": {"menta", "verde", "gris"},
-            "lavanda": {"lavanda", "violeta", "rosa", "blanco"},
-            "violeta": {"lavanda", "violeta", "rosa"},
-            "rosa": {"rosa", "lavanda", "blanco"},
-            "coral": {"rojo", "rosa"},
-            "beige": {"beige", "nude", "blanco", "gris"},
-            "crema": {"crema", "blanco", "beige", "gris"},
-            "rojo": {"rojo", "bordo"},
-            "bordo": {"bordo", "rojo"},
-            "oliva": {"verde"},
-            "lima": {"lima", "verde"},
-        }
-        source_tokens = set(cls._normalize(source_color).replace(",", " ").split())
-        expanded_tokens = set(source_tokens)
-        for token in source_tokens:
-            expanded_tokens.update(aliases.get(token, set()))
-        scored_options = [
-            (
-                option,
-                len(expanded_tokens & set(cls._normalize(option.name).replace(",", " ").split())),
-            )
-            for option in product.color_options
-        ]
-        return max(scored_options, key=lambda item: item[1])
-
-    @classmethod
-    def _neutral_fallback_color(cls, source_color: str) -> str:
-        tokens = set(cls._normalize(source_color).replace(",", " ").split())
-        if "negro" in tokens:
-            return "negro"
-        if "blanco" in tokens:
-            return "blanco"
-
-        dark_tones = {"grafito", "marino", "marron", "bordo", "oliva", "azul", "rojo"}
-        light_tones = {"beige", "crema", "nude", "celeste", "lavanda", "rosa", "menta", "turquesa"}
-        if tokens & dark_tones:
-            return "negro"
-        if tokens & light_tones:
-            return "blanco"
-        return "negro"
 
     @staticmethod
     def _normalize(value: str) -> str:

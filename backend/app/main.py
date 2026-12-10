@@ -9,7 +9,7 @@ from .routes.product_routes import router as product_router
 app = FastAPI(
     title="NovaMart Store Demo API",
     version="0.1.0",
-    description="API NovaMart de demostración para catálogo USD y carrito en memoria.",
+    description="API NovaMart de demostración para catálogo ARS y carrito en memoria.",
 )
 
 app.include_router(product_router)
