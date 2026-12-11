@@ -48,9 +48,14 @@ export default function AgentButton({ onAssistantVisibilityChange, onConversatio
       }
 
       await requestMicrophonePermission();
+      if (!sessionId) throw new Error("No encontramos el carrito activo. Recargá la página e intentá de nuevo.");
       onNewConversation();
       onAssistantVisibilityChange(true);
-      await startSession({ agentId: AGENT_ID, connectionType: "webrtc" });
+      await startSession({
+        agentId: AGENT_ID,
+        connectionType: "webrtc",
+        dynamicVariables: { cart_session_id: sessionId },
+      });
 
     } catch (error) {
       onAssistantVisibilityChange(false);

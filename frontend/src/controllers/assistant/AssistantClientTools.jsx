@@ -1,4 +1,3 @@
-import { executeCartRemoval } from "../../services/cartRemoval.js";
 import { openProductDetail } from "../../services/productDetailTool.js";
 import { missingReturnFields, nextReturnField, sanitizeReturnFields } from "../../services/returnDraft.js";
 import { normalizeSearch as normalize, resolveCatalogProducts } from "../../services/productSearch.js";
@@ -6,7 +5,7 @@ import { useConversationClientTool } from "@elevenlabs/react";
 import { useAssistantExperience } from "../context/AssistantExperienceContext";
 import { getCatalogProducts } from "../../services/productsService";
 import { useCart } from "../context/CartContext";
-import { cartToolResult, resolveCartSelection } from "../../services/cartSelection";
+import { cartToolResult } from "../../services/cartSelection";
 
 function waitForRender() {
   return new Promise((resolve) => window.requestAnimationFrame(resolve));
@@ -14,43 +13,7 @@ function waitForRender() {
 
 export default function AssistantClientTools({ onAssistantVisibilityChange, onCheckoutReady, latestUserMessage = "" }) {
   const { returnDraft, startReturnDraft, updateReturnDraft, submitReturnDraft, selectProductVariant, showCart, showCheckout, showError, showHelpCard, showOrderSummary, showProductDetail, showProducts } = useAssistantExperience();
-  const { addItem, removeItem, syncCart, sessionId } = useCart();
-
-  useConversationClientTool("agregar_al_carrito", async (parameters = {}) => {
-    try {
-      const selection = resolveCartSelection(await getCatalogProducts(), parameters);
-      const cart = await addItem(selection);
-      // Si falla la pantalla después de agregar, no inducir a repetir la mutación.
-      try {
-        onAssistantVisibilityChange(true);
-        await showCart(cart.session_id);
-        await waitForRender();
-        return cartToolResult(cart);
-      } catch {
-        return JSON.stringify({ ok: true, added: true, session_id: cart.session_id, total: cart.total, warning: "Producto agregado. No se pudo mostrar el carrito; reintentá mostrar_carrito, no agregar_al_carrito." });
-      }
-    } catch (error) {
-      return JSON.stringify({ ok: false, error: error instanceof Error ? error.message : "No se pudo agregar el producto." });
-    }
-  });
-
-  useConversationClientTool("quitar_del_carrito", async (parameters = {}) => {
-    try {
-      const result = await executeCartRemoval(parameters, { sessionId, getCart: syncCart, getCatalogProducts, removeItem });
-      onAssistantVisibilityChange(true);
-      let warning;
-      try { await showCart(sessionId); await waitForRender(); }
-      catch { warning = "No se pudo actualizar la pantalla. No repitas la eliminación; reintentá mostrar_carrito."; }
-      const cart = result.cart;
-      return JSON.stringify({
-        ok: result.ok, completed_operations: result.completed_operations, warning, error: result.error,
-        items: cart?.items, total: cart?.total, currency: cart?.currency,
-        instruction: result.instruction ?? "Confirmá solo lo que quedó en el carrito. No vuelvas a ofrecer lo eliminado. Preguntá si quiere seguir viendo o finalizar compra.",
-      });
-    } catch (error) {
-      return JSON.stringify({ ok: false, error: error.message, instruction: "No se inició la eliminación. Aclará el producto, variante o cantidad." });
-    }
-  });
+  const { syncCart, sessionId } = useCart();
 
   useConversationClientTool("mostrar_resumen_pedido", async ({ order_id, status_label, expected_delivery_date, items_summary }) => {
     try {
