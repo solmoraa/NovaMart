@@ -64,6 +64,22 @@ def _partner_post(url: str, payload: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": "No se pudo consultar el servicio de soporte de NovaMart."}
 
 
+def _cart_session_key(session_id: str, conversation_id: str | None) -> str:
+    """Aísla conversaciones de pruebas; conserva sin cambios las sesiones reales."""
+    if session_id.startswith("t-") and conversation_id:
+        return f"{session_id}::{conversation_id}"
+    return session_id
+
+
+def _cart_request(method: str, path: str, session_id: str, **kwargs: Any) -> dict[str, Any]:
+    """Usa la clave interna para la API y expone siempre el session_id original."""
+    result = _request(method, path, **kwargs)
+    data = result.get("data")
+    if isinstance(data, dict) and "session_id" in data:
+        data["session_id"] = session_id
+    return result
+
+
 @mcp.tool()
 def buscar_productos(
     categoria: str | None = None,
@@ -176,26 +192,29 @@ def agregar_al_carrito(
     color: Annotated[str | None, Field(description="Color elegido por el cliente; se omite cuando el producto tiene un solo color.")] = None,
     talle: Annotated[str | None, Field(description="Variante/talle; se omite cuando el producto tiene una sola variante.")] = None,
     cantidad: int = 1,
+    conversation_id: Annotated[str | None, Field(description="ID de la conversación actual. Pasar siempre el valor recibido; no inventarlo.")] = None,
 ) -> dict[str, Any]:
     """Agrega un producto al carrito; exige elección solo cuando hay varias variantes."""
     color, talle, error = _resolve_product_variant(product_id, color, talle)
     if error:
         return error
-    safe_session = quote(session_id, safe="")
+    internal_session_id = _cart_session_key(session_id, conversation_id)
+    safe_session = quote(internal_session_id, safe="")
     safe_product = quote(product_id, safe="")
-    key = (session_id, product_id, cantidad, color, talle)
+    key = (internal_session_id, product_id, cantidad, color, talle)
     now = time.monotonic()
     with _cart_add_lock:
         last_added_at = _recent_cart_additions.get(key)
         if last_added_at is not None and now - last_added_at < ADD_DEDUPE_WINDOW_SECONDS:
-            return _request("GET", f"/api/v1/carts/{safe_session}")
+            return _cart_request("GET", f"/api/v1/carts/{safe_session}", session_id)
         for stale_key, added_at in list(_recent_cart_additions.items()):
             if now - added_at >= ADD_DEDUPE_WINDOW_SECONDS:
                 _recent_cart_additions.pop(stale_key, None)
 
-        result = _request(
+        result = _cart_request(
             "POST",
             f"/api/v1/carts/{safe_session}/items",
+            session_id,
             json={
                 "product_id": product_id,
                 "quantity": cantidad,
@@ -215,11 +234,14 @@ def eliminar_del_carrito(
     color: Annotated[str | None, Field(description="Color exacto; omitilo si solo hay una variante en el carrito.")] = None,
     talle: Annotated[str | None, Field(description="Variante exacta; omitila si solo hay una variante en el carrito.")] = None,
     cantidad: int = 1,
+    conversation_id: Annotated[str | None, Field(description="ID de la conversación actual. Pasar siempre el valor recibido; no inventarlo.")] = None,
 ) -> dict[str, Any]:
     """Elimina una cantidad de una variante exacta del carrito y devuelve el carrito actualizado."""
-    return _request(
+    internal_session_id = _cart_session_key(session_id, conversation_id)
+    return _cart_request(
         "DELETE",
-        f"/api/v1/carts/{quote(session_id, safe='')}/items/{quote(product_id, safe='')}",
+        f"/api/v1/carts/{quote(internal_session_id, safe='')}/items/{quote(product_id, safe='')}",
+        session_id,
         params={"color": color, "size": talle, "quantity": max(1, cantidad)},
     )
 
@@ -232,6 +254,7 @@ def actualizar_variante_carrito(
     talle_actual: Annotated[str | None, Field(description="Variante actual; puede omitirse para productos de variante única.")] = None,
     nuevo_color: Annotated[str | None, Field(description="Nuevo color solicitado. Omitilo si solo cambia el talle.")] = None,
     nuevo_talle: Annotated[str | None, Field(description="Nueva variante solicitada. Omitila si solo cambia el color.")] = None,
+    conversation_id: Annotated[str | None, Field(description="ID de la conversación actual. Pasar siempre el valor recibido; no inventarlo.")] = None,
 ) -> dict[str, Any]:
     """Cambia color y/o talle de una variante exacta conservando su cantidad y validando stock."""
     if not nuevo_color and not nuevo_talle:
@@ -246,19 +269,28 @@ def actualizar_variante_carrito(
         payload["color"] = nuevo_color
     if nuevo_talle:
         payload["size"] = nuevo_talle
-    return _request("PATCH", f"/api/v1/carts/{quote(session_id, safe='')}/items/{quote(product_id, safe='')}", json=payload)
+    internal_session_id = _cart_session_key(session_id, conversation_id)
+    return _cart_request("PATCH", f"/api/v1/carts/{quote(internal_session_id, safe='')}/items/{quote(product_id, safe='')}", session_id, json=payload)
 
 
 @mcp.tool()
-def obtener_carrito(session_id: str) -> dict[str, Any]:
+def obtener_carrito(
+    session_id: str,
+    conversation_id: Annotated[str | None, Field(description="ID de la conversación actual. Pasar siempre el valor recibido; no inventarlo.")] = None,
+) -> dict[str, Any]:
     """Obtiene el carrito actual de una sesión, con artículos y total calculados en el servidor."""
-    return _request("GET", f"/api/v1/carts/{quote(session_id, safe='')}")
+    internal_session_id = _cart_session_key(session_id, conversation_id)
+    return _cart_request("GET", f"/api/v1/carts/{quote(internal_session_id, safe='')}", session_id)
 
 
 @mcp.tool()
-def preparar_checkout(session_id: str) -> dict[str, Any]:
+def preparar_checkout(
+    session_id: str,
+    conversation_id: Annotated[str | None, Field(description="ID de la conversación actual. Pasar siempre el valor recibido; no inventarlo.")] = None,
+) -> dict[str, Any]:
     """Valida el carrito y crea una sesión de checkout de demostración. No procesa pagos."""
-    return _request("POST", f"/api/v1/carts/{quote(session_id, safe='')}/checkout")
+    internal_session_id = _cart_session_key(session_id, conversation_id)
+    return _cart_request("POST", f"/api/v1/carts/{quote(internal_session_id, safe='')}/checkout", session_id)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 import httpx
+from urllib.parse import unquote
 
 import mcp_server
 
@@ -75,3 +76,46 @@ def test_cart_adapter_sends_color_and_size(monkeypatch) -> None:
         "color": "Verde menta",
         "size": "38",
     }
+
+
+def test_test_cart_is_scoped_by_conversation_and_keeps_public_session_id(monkeypatch) -> None:
+    calls: list[tuple[str, str]] = []
+    mcp_server._recent_cart_additions.clear()
+
+    def fake_request(method: str, url: str, **kwargs: object) -> httpx.Response:
+        calls.append((method, url))
+        if "/api/v1/products/" in url:
+            return httpx.Response(200, json={"colors": ["Celeste"], "sizes": ["38"]})
+        internal_session_id = unquote(url.split("/api/v1/carts/", 1)[1].split("/", 1)[0])
+        return httpx.Response(201, json={"session_id": internal_session_id, "items": []})
+
+    monkeypatch.setattr(mcp_server._http_client, "request", fake_request)
+
+    first = mcp_server.agregar_al_carrito(
+        "t-x", "run-aero-celeste", "Celeste", "38", 1, conversation_id="conversation-a",
+    )
+    second = mcp_server.agregar_al_carrito(
+        "t-x", "run-aero-celeste", "Celeste", "38", 1, conversation_id="conversation-b",
+    )
+
+    assert first["data"]["session_id"] == "t-x"
+    assert second["data"]["session_id"] == "t-x"
+    cart_calls = [url for _, url in calls if "/api/v1/carts/" in url]
+    assert cart_calls == [
+        "http://127.0.0.1:8000/api/v1/carts/t-x%3A%3Aconversation-a/items",
+        "http://127.0.0.1:8000/api/v1/carts/t-x%3A%3Aconversation-b/items",
+    ]
+
+
+def test_regular_cart_ignores_conversation_id(monkeypatch) -> None:
+    captured: list[str] = []
+
+    def fake_request(method: str, url: str, **kwargs: object) -> httpx.Response:
+        captured.append(url)
+        return httpx.Response(200, json={"session_id": "customer-1", "items": []})
+
+    monkeypatch.setattr(mcp_server._http_client, "request", fake_request)
+    result = mcp_server.obtener_carrito("customer-1", conversation_id="conversation-a")
+
+    assert captured == ["http://127.0.0.1:8000/api/v1/carts/customer-1"]
+    assert result["data"]["session_id"] == "customer-1"

@@ -1,5 +1,6 @@
 from collections import defaultdict
 from threading import RLock
+import time
 
 
 CartKey = tuple[str, str, str]
@@ -8,17 +9,32 @@ CartKey = tuple[str, str, str]
 class CartRepository:
     """Persistencia en memoria de carritos, separada por producto, color y talle."""
 
+    TEST_CART_TTL_SECONDS = 2 * 60 * 60
+
     def __init__(self) -> None:
         self._carts: dict[str, dict[CartKey, int]] = defaultdict(dict)
         self._last_added: dict[str, CartKey] = {}
+        self._last_activity: dict[str, float] = {}
         self._lock = RLock()
+
+    def _touch(self, session_id: str) -> None:
+        now = time.monotonic()
+        for test_session, last_activity in list(self._last_activity.items()):
+            if test_session.startswith("t-") and now - last_activity >= self.TEST_CART_TTL_SECONDS:
+                self._carts.pop(test_session, None)
+                self._last_added.pop(test_session, None)
+                self._last_activity.pop(test_session, None)
+        if session_id.startswith("t-"):
+            self._last_activity[session_id] = now
 
     def get_state(self, session_id: str) -> tuple[dict[CartKey, int], CartKey | None]:
         with self._lock:
+            self._touch(session_id)
             return self._carts[session_id].copy(), self._last_added.get(session_id)
 
     def try_add(self, session_id: str, key: CartKey, quantity: int, stock: int) -> bool:
         with self._lock:
+            self._touch(session_id)
             cart = self._carts[session_id]
             current_quantity = cart.get(key, 0)
             product_quantity = sum(value for cart_key, value in cart.items() if cart_key[0] == key[0])
@@ -30,6 +46,7 @@ class CartRepository:
 
     def remove(self, session_id: str, key: CartKey, quantity: int) -> bool:
         with self._lock:
+            self._touch(session_id)
             cart = self._carts.get(session_id)
             if not cart or key not in cart:
                 return False
@@ -44,6 +61,7 @@ class CartRepository:
 
     def replace_variant(self, session_id: str, source: CartKey, target: CartKey, stock: int) -> str:
         with self._lock:
+            self._touch(session_id)
             cart = self._carts.get(session_id)
             if not cart or source not in cart:
                 return "not_found"
@@ -68,6 +86,7 @@ class CartRepository:
         with self._lock:
             self._carts.clear()
             self._last_added.clear()
+            self._last_activity.clear()
 
 
 cart_repository = CartRepository()
